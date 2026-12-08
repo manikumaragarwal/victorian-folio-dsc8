@@ -2811,4 +2811,134 @@
     const POCKET_QUOTES = [
       ['Jane Eyre', '"I am no bird; and no net ensnares me" (Ch. 23)'],
       ['Jane Eyre', '"Reader, I married him." (Ch. 38)'],
-      ['Lady of Shalott', '"I am half sick of shadows" (Part II, St. 4
+      ['Lady of Shalott', '"I am half sick of shadows" (Part II, St. 4)'],
+      ['Lady of Shalott', '"She has a lovely face; / God in his mercy lend her grace" (Part IV, St. 6)'],
+      ['Great Expectations', '"no varnish can hide the grain of the wood" (Ch. 22)'],
+      ['Great Expectations', '"suffering has been stronger than all other teaching" (Ch. 59)'],
+      ['My Last Duchess', '"This grew; I gave commands; / Then all smiles stopped together." (L. 45–46)'],
+      ['My Last Duchess', '"Notice Neptune, though, / Taming a sea-horse" (L. 54–55)'],
+      ['Mill on the Floss', '"If the past is not to bind us, where can duty lie?" (Bk 6, Ch. 14)'],
+      ['Mill on the Floss', '"In their death they were not divided." (Conclusion)'],
+      ['Sonnet 43', '"I love thee to the depth and breadth and height" (L. 2)'],
+      ['Sonnet 43', '"I shall but love thee better after death." (L. 14)'],
+      ['Victorianism (Q7)', '"I am not an angel, and I will not be one till I die" (JE) vs. "all smiles stopped" (MLD)'],
+      ['Victorianism (Q7)', '"with a love I seemed to lose / With my lost saints" (Sonnet 43)']
+    ];
+
+    function renderPocket() {
+      document.getElementById('pocket-traps').innerHTML = POCKET_TRAPS.map(([t, b]) => `
+        <div class="trap-note">
+          <div class="kicker oxblood" style="margin-bottom:0.3rem;">${t}</div>
+          <p style="font-size:0.88rem; line-height:1.55;">${b}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('pocket-dates').innerHTML = POCKET_DATES.map(([d, ev]) => `
+        <li><strong class="font-mono brass" style="margin-right:0.6rem;">${d}</strong>${ev}</li>
+      `).join('');
+
+      document.getElementById('pocket-critics').innerHTML = POCKET_CRITICS.map(([c, idea]) => `
+        <li><strong style="margin-right:0.45rem;">${c}:</strong><span class="muted">${idea}</span></li>
+      `).join('');
+
+      document.getElementById('pocket-quotes').innerHTML = POCKET_QUOTES.map(([src, q]) => `
+        <div class="quote-item" style="padding:0.75rem 0;">
+          <div class="kicker brass" style="margin-bottom:0.2rem;">${src}</div>
+          <div class="quote-text" style="font-size:1.12rem; margin-bottom:0;">${q}</div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. GLOBAL SEARCH (/) & KEYBOARD SHORTCUTS
+    // =========================================================================
+    function openSearch() {
+      document.getElementById('search-modal').classList.add('open');
+      const inp = document.getElementById('global-search-input');
+      inp.value = '';
+      runGlobalSearch();
+      setTimeout(() => inp.focus(), 40);
+    }
+
+    function closeSearch() {
+      document.getElementById('search-modal').classList.remove('open');
+    }
+
+    function runGlobalSearch() {
+      const q = (document.getElementById('global-search-input').value || '').trim().toLowerCase();
+      const box = document.getElementById('global-search-results');
+      if (!q) {
+        box.innerHTML = '<div style="padding:1.25rem; text-align:center;" class="font-mono muted">Type to search across all 6 texts, critics, and predictions.</div>';
+        return;
+      }
+      const hits = [];
+      FOLIO_ORDER.forEach(id => {
+        const f = FOLIOS[id];
+        (f.quotes || []).forEach(qt => {
+          if ((qt.q + ' ' + qt.loc + ' ' + qt.rtc).toLowerCase().includes(q)) {
+            hits.push({ kind: 'QUOTE', title: f.title + ' · ' + qt.loc, body: qt.q, action: `closeSearch();openFolio('${id}')` });
+          }
+        });
+        (f.critics || []).forEach(cr => {
+          if ((cr.name + ' ' + cr.text).toLowerCase().includes(q)) {
+            hits.push({ kind: 'CRITIC', title: f.title + ' · ' + cr.name, body: cr.text, action: `closeSearch();openFolio('${id}')` });
+          }
+        });
+        (f.characters || []).forEach(ch => {
+          if ((ch.name + ' ' + ch.text).toLowerCase().includes(q)) {
+            hits.push({ kind: 'CHARACTER', title: f.title + ' · ' + ch.name, body: ch.text, action: `closeSearch();openFolio('${id}')` });
+          }
+        });
+      });
+      PREDICTIONS.forEach(p => {
+        if ((p.q + ' ' + p.why + ' ' + p.quotes + ' ' + p.critics).toLowerCase().includes(q)) {
+          hits.push({ kind: 'PREDICTION', title: p.text + ' · ' + p.type, body: p.q, action: `closeSearch();switchView('oracle');filterByMatrix('${p.text}')` });
+        }
+      });
+
+      if (!hits.length) {
+        box.innerHTML = '<div style="padding:1.25rem; text-align:center;" class="font-mono muted">No matches found.</div>';
+        return;
+      }
+      box.innerHTML = hits.slice(0, 20).map(h => `
+        <button class="search-hit" onclick="${h.action}">
+          <div class="kicker brass" style="margin-bottom:0.2rem;">${h.kind} · ${h.title}</div>
+          <div style="font-size:0.9rem; color:var(--ink);">${h.body}</div>
+        </button>
+      `).join('');
+    }
+
+    document.addEventListener('keydown', e => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      if (e.key === '/' && !inInput) {
+        e.preventDefault();
+        openSearch();
+      } else if (e.key === 'Escape') {
+        closeSearch();
+      } else if (state.activeView === 'recall' && state.recallMode === 'cards' && !inInput) {
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); stepCard(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); stepCard(-1); }
+      }
+    });
+
+    // =========================================================================
+    // 9. BOOT
+    // =========================================================================
+    (function init() {
+      applyTheme();
+      renderDeskClock();
+      renderSprint();
+      renderMatrix();
+      renderPredFilters();
+      renderPredictions();
+      renderFolioIndex();
+      renderFolio();
+      loadCards();
+      renderPocket();
+      updateReadiness();
+    })();
+  </script>
+</body>
+</html>
